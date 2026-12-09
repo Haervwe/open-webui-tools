@@ -106,6 +106,7 @@ async def test_default_picker_to_serialized_request(transport):
     assert [p["id"] for p in pipe.pipes()] == [
         "minimax-MiniMax-M3.1-Flash", "minimax-MiniMax-M4", "minimax-MiniMax-M3",
     ]
+    assert next(p["name"] for p in pipe.pipes() if p["id"] == "minimax-MiniMax-M4") == "MiniMax M4"
     payload = await send(pipe, {
         "model": "minimax_pipe." + pipe.pipes()[0]["id"],
         "messages": [{"role": "user", "content": "Hi"}],

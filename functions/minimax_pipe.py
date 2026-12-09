@@ -153,7 +153,7 @@ class Pipe:
         """Return the list of model entries this pipe exposes."""
         enabled = set(self.valves.ENABLED_MODELS)
         entries = [
-            {"id": f"minimax-{m['id']}", "name": f"MiniMax {m['name']}"}
+            {"id": f"minimax-{m['id']}", "name": m["name"]}
             for m in MINIMAX_MODELS
             if m["id"] in enabled
         ]
