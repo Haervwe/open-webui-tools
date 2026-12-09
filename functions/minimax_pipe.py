@@ -2,11 +2,11 @@
 title: MiniMax LLM Pipe
 author: octopus
 author_url: https://github.com/octo-patch
-version: 1.3.1
+version: 1.4.0
 required_open_webui_version: 0.6.0
 description: MiniMax LLM Pipe for Open WebUI — routes chat completions to MiniMax's
-OpenAI-compatible API (api.minimax.io/v1). Supports MiniMax-M3.1-Flash (default)
-and MiniMax-M3 with image and video input, model-aware thinking controls,
+OpenAI-compatible API (api.minimax.io/v1). Supports MiniMax-M3.1-Flash (default),
+MiniMax-M4, and MiniMax-M3 with image and video input, model-aware thinking controls,
 streaming (content and reasoning returned as pipe output), temperature
 clamping, and automatic think-tag handling.
 """
@@ -47,6 +47,13 @@ MINIMAX_MODELS = [
         "thinking": ["adaptive"],
     },
     {
+        "id": "MiniMax-M4",
+        "name": "MiniMax M4",
+        "context_length": 1000000,
+        "input_modalities": ["text", "image", "video"],
+        "thinking": ["adaptive"],
+    },
+    {
         "id": "MiniMax-M3",
         "name": "MiniMax M3",
         "context_length": 1000000,
@@ -55,7 +62,7 @@ MINIMAX_MODELS = [
     },
 ]
 
-FLASH_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+MINIMAX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 # Thinking modes accepted by the chat-completions API. Each model declares
 # which of these it supports in MINIMAX_MODELS[*]["thinking"].
@@ -114,7 +121,7 @@ class Pipe:
             default=True,
             description=(
                 "Hide MiniMax reasoning: strips <think>…</think> blocks and "
-                "drops M3.1-Flash reasoning_content. When off, reasoning is "
+                "drops separate reasoning_content. When off, reasoning is "
                 "shown in Open WebUI's collapsible reasoning block."
             ),
         )
@@ -127,12 +134,12 @@ class Pipe:
             description=(
                 "Thinking mode for models that support it: "
                 "'adaptive' (let the model decide) or 'disabled'. "
-                "Flash always uses adaptive; ignored by legacy models."
+                "M4 and Flash always use adaptive; ignored by legacy models."
             ),
         )
         REASONING_EFFORT: str = Field(
             default="max",
-            description="Flash thinking depth: low, medium, high, xhigh, or max.",
+            description="M4 and Flash thinking depth: low, medium, high, xhigh, or max.",
         )
 
     def __init__(self) -> None:
@@ -146,7 +153,7 @@ class Pipe:
         """Return the list of model entries this pipe exposes."""
         enabled = set(self.valves.ENABLED_MODELS)
         entries = [
-            {"id": f"minimax-{m['id']}", "name": f"MiniMax {m['name']}"}
+            {"id": f"minimax-{m['id']}", "name": m["name"]}
             for m in MINIMAX_MODELS
             if m["id"] in enabled
         ]
@@ -223,16 +230,16 @@ class Pipe:
         if body.get("top_p") is not None:
             payload["top_p"] = body["top_p"]
 
-        # Flash always thinks; M3 also supports disabling thinking.
+        # M4 and Flash always think; M3 also supports disabling thinking.
         thinking_config = self._resolve_thinking(model_id, body)
         if thinking_config is not None:
             payload["thinking"] = {"type": thinking_config}
-        if model_id == "MiniMax-M3.1-Flash":
+        if model_id in ("MiniMax-M3.1-Flash", "MiniMax-M4"):
             effort = body.get("reasoning_effort", self.valves.REASONING_EFFORT)
-            if effort not in FLASH_REASONING_EFFORTS:
+            if effort not in MINIMAX_REASONING_EFFORTS:
                 effort = self.valves.REASONING_EFFORT
             payload["reasoning_effort"] = (
-                effort if effort in FLASH_REASONING_EFFORTS else "max"
+                effort if effort in MINIMAX_REASONING_EFFORTS else "max"
             )
 
         headers = {
@@ -503,7 +510,7 @@ class Pipe:
         Stream a chat completion from MiniMax.
 
         Yields ``("reasoning", text)`` for ``delta.reasoning_content``
-        (M3.1-Flash) and ``("content", text)`` for answer text, applying the
+        (M4 and M3.1-Flash) and ``("content", text)`` for answer text, applying the
         STRIP_THINKING valve to both.
         """
         url = f"{MINIMAX_API_BASE}/chat/completions"

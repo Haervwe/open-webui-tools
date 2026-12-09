@@ -307,7 +307,7 @@ class TestConstants(unittest.TestCase):
 
     def test_model_ids(self):
         ids = [m["id"] for m in MINIMAX_MODELS]
-        assert ids == ["MiniMax-M3.1-Flash", "MiniMax-M3"]
+        assert ids == ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]
 
     def test_flash_is_first(self):
         """Flash should be the first model (default exposed)."""

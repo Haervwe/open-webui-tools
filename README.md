@@ -1155,18 +1155,18 @@ Prompt: "Edit this image to look like a medieval fantasy king, preserving facial
 
 ### Description
 
-Route chat completions to [MiniMax](https://platform.minimax.io)'s OpenAI-compatible API (`api.minimax.io/v1`) directly from Open WebUI. New configurations expose MiniMax-M3.1-Flash first, followed by MiniMax-M3. Both have 1M context and support image and video input. Flash always uses adaptive thinking with configurable effort; M3 supports adaptive or disabled thinking.
+Route chat completions to [MiniMax](https://platform.minimax.io)'s OpenAI-compatible API (`api.minimax.io/v1`) directly from Open WebUI. New configurations expose MiniMax-M3.1-Flash first, followed by MiniMax-M4 and MiniMax-M3. All three have 1M context and support image and video input. M4 and Flash always use adaptive thinking with configurable effort; M3 supports adaptive or disabled thinking.
 
-Saved `ENABLED_MODELS` settings and explicit legacy/custom model IDs are preserved. To enable Flash in an existing installation, add `MiniMax-M3.1-Flash` to `ENABLED_MODELS`. API availability of legacy/custom IDs depends on your account.
+Saved `ENABLED_MODELS` settings and explicit legacy/custom model IDs are preserved. To enable M4 in an existing installation, add `MiniMax-M4` to `ENABLED_MODELS`. API availability of legacy/custom IDs depends on your account.
 
 ### Configuration
 
 - `MINIMAX_API_KEY` (str): Your MiniMax API key (required, get one at https://platform.minimaxi.com)
-- `ENABLED_MODELS` (list): Which MiniMax models to expose (default: `MiniMax-M3.1-Flash`, `MiniMax-M3`); explicitly configured legacy/custom IDs remain selectable
+- `ENABLED_MODELS` (list): Which MiniMax models to expose (default: `MiniMax-M3.1-Flash`, `MiniMax-M4`, `MiniMax-M3`); explicitly configured legacy/custom IDs remain selectable
 - `STRIP_THINKING` (bool): Strip `<think>…</think>` blocks from responses (default: `True`)
 - `DEFAULT_TEMPERATURE` (float): Default temperature when none is specified, 0.01–1.0 (default: `0.7`)
-- `THINKING_MODE` (str): `adaptive` or `disabled` for M3 (default: `adaptive`); Flash always uses `adaptive`, and legacy models omit this field
-- `REASONING_EFFORT` (str): Flash thinking depth, `low`, `medium`, `high`, `xhigh`, or `max` (default: `max`); a supported request `reasoning_effort` overrides the valve. Invalid values fall back to the valve or `max`
+- `THINKING_MODE` (str): `adaptive` or `disabled` for M3 (default: `adaptive`); M4 and Flash always use `adaptive`, and legacy models omit this field
+- `REASONING_EFFORT` (str): M4 and Flash thinking depth, `low`, `medium`, `high`, `xhigh`, or `max` (default: `max`); a supported request `reasoning_effort` overrides the valve. Invalid values fall back to the valve or `max`
 
 **Prerequisites**: Get a MiniMax API key from [MiniMax Platform](https://platform.minimaxi.com).
 
@@ -1174,15 +1174,15 @@ Saved `ENABLED_MODELS` settings and explicit legacy/custom model IDs are preserv
 
 1. **Install the pipe**: Copy `functions/minimax_pipe.py` into Open WebUI via Workspace > Functions
 2. **Configure**: Set your `MINIMAX_API_KEY` in the pipe's Valves settings
-3. **Select model**: Choose "MiniMax M3.1 Flash" or "MiniMax M3" from the model dropdown
+3. **Select model**: Choose "MiniMax M3.1 Flash", "MiniMax M4", or "MiniMax M3" from the model dropdown
 4. **Start chatting**: The pipe streams responses directly from the MiniMax API
 
 ### Features
 
 - **OpenAI-Compatible Routing**: Uses MiniMax's `/v1/chat/completions` endpoint
-- **Current Models**: MiniMax-M3.1-Flash first, followed by MiniMax-M3, both with 1M context
-- **Multimodal Input**: Forwards inline image and video attachments to both current models as `image_url`/`video_url` content parts
-- **Thinking Controls**: Sends the API's `thinking.type` object, with adaptive-only thinking and tunable effort for Flash, and adaptive/disabled thinking for M3
+- **Current Models**: MiniMax-M3.1-Flash first, followed by MiniMax-M4 and MiniMax-M3, all with 1M context
+- **Multimodal Input**: Forwards inline image and video attachments to all three models as `image_url`/`video_url` content parts
+- **Thinking Controls**: Sends the API's `thinking.type` object, with adaptive-only thinking and tunable effort for M4 and Flash, and adaptive/disabled thinking for M3
 - **Streaming**: Real-time streamed responses via `chat:message:delta` events
 - **Temperature Clamping**: Automatically clamps temperature to MiniMax's accepted range (0.01–1.0)
 - **Think-Tag Stripping**: Strips `<think>…</think>` reasoning blocks from output (configurable)

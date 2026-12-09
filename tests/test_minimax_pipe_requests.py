@@ -104,8 +104,9 @@ async def send(pipe, body, requests):
 async def test_default_picker_to_serialized_request(transport):
     pipe = Pipe()
     assert [p["id"] for p in pipe.pipes()] == [
-        "minimax-MiniMax-M3.1-Flash", "minimax-MiniMax-M3",
+        "minimax-MiniMax-M3.1-Flash", "minimax-MiniMax-M4", "minimax-MiniMax-M3",
     ]
+    assert next(p["name"] for p in pipe.pipes() if p["id"] == "minimax-MiniMax-M4") == "MiniMax M4"
     payload = await send(pipe, {
         "model": "minimax_pipe." + pipe.pipes()[0]["id"],
         "messages": [{"role": "user", "content": "Hi"}],
@@ -130,13 +131,15 @@ async def test_default_picker_to_serialized_request(transport):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("effort", ["low", "medium", "high", "xhigh", "max"])
 @pytest.mark.parametrize("thinking", ["disabled", {"type": "disabled"}])
-async def test_flash_effort_and_adaptive_only(transport, effort, thinking):
+@pytest.mark.parametrize("model", ["MiniMax-M3.1-Flash", "MiniMax-M4"])
+async def test_effort_and_adaptive_only(transport, model, effort, thinking):
     pipe = Pipe()
     pipe.valves.THINKING_MODE = "disabled"
     payload = await send(pipe, {
-        "model": "MiniMax-M3.1-Flash",
+        "model": model,
         "messages": [], "thinking": thinking, "reasoning_effort": effort,
     }, transport)
+    assert payload["model"] == model
     assert payload["thinking"] == {"type": "adaptive"}
     assert payload["reasoning_effort"] == effort
 
@@ -298,7 +301,7 @@ async def test_upstream_error_is_returned_as_output(transport, stream):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["MiniMax-M3.1-Flash", "MiniMax-M3"])
+@pytest.mark.parametrize("model", ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"])
 async def test_multimodal_request_preserved(transport, model):
     parts = [
         {"type": "text", "text": "Describe"},
