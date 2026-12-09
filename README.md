@@ -22,6 +22,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **Pexels Media Search** - High-quality photos and videos from Pexels API
 - **YouTube Search & Embed** - Search YouTube and play videos in embedded player
 - **Xquik X Data Tool** - Search and look up X posts, users, timelines, and trends
+- **TwitterAPI.io X Data Tool** - Search X posts, look up tweets and users, read timelines, and get trends via the TwitterAPI.io REST API
 - **OutageDeck Provider Status** - Check provider health and incident timelines without an API key
 - **Native Image Generator** - Direct Open WebUI image generation with Ollama model management
 - **Hugging Face Image Generator** - AI-powered image creation
@@ -123,6 +124,7 @@ Most tools are designed to work with minimal configuration. Key configuration ar
 14. [MuAPI Media Generator](#muapi-media-generator)
 15. [OpenWeatherMap Forecast Tool](#openweathermap-forecast-tool)
 16. [Xquik X Data Tool](#xquik-x-data-tool)
+17. [TwitterAPI.io X Data Tool](#twitterapiio-x-data-tool)
 17. [OutageDeck Provider Status](#outagedeck-provider-status)
 18. [Flux Kontext ComfyUI Pipe](#flux-kontext-comfyui-pipe)
 19. [Google Veo Text-to-Video & Image-to-Video Pipe](#google-veo-text-to-video--image-to-video-pipe)
@@ -1022,6 +1024,52 @@ Search and look up X posts, users, timelines, and trends through the Xquik API. 
 - **User Timelines**: Lists recent user posts with optional replies and parent posts
 - **Trends**: Fetches regional X trends by WOEID
 - **Structured Output**: Returns JSON responses for reliable model analysis
+
+---
+
+### TwitterAPI.io X Data Tool
+
+### Description
+
+Read-only X (Twitter) data through the [TwitterAPI.io](https://twitterapi.io) REST API: advanced tweet search, tweet lookup by ID, user profiles, recent user tweets, user search, and trends. Results come back as compact JSON (text, author, engagement metrics, pagination cursor) so models can cite and reason over them.
+
+### Configuration
+
+- `TWITTERAPI_IO_API_KEY` (str): TwitterAPI.io API key, sent as the `X-API-Key` header
+- `BASE_URL` (str): API base URL (default: `https://api.twitterapi.io`)
+- `MAX_RESULTS` (int): Maximum tweets or users returned per call, 1-20 (default: 10)
+- `TIMEOUT_SECONDS` (int): Request timeout in seconds (default: 30)
+
+**Prerequisites**: Get an API key at [twitterapi.io](https://twitterapi.io). API docs: [docs.twitterapi.io](https://docs.twitterapi.io/introduction).
+
+### Usage
+
+- **Search X Posts:**
+
+  ```python
+  Search X for "open webui lang:en" and show the top results
+  ```
+
+- **Read a User's Timeline:**
+
+  ```python
+  What has @openwebui posted recently?
+  ```
+
+- **Get Trends:**
+
+  ```python
+  What is trending on X in the United States?
+  ```
+
+### Features
+
+- **Advanced Search**: X search operators (`from:`, `lang:`, `since:`, `min_faves:`) with Latest or Top ordering and cursor pagination
+- **Tweet Lookup**: Fetch one or more tweets by ID in a single call
+- **User Profiles & Search**: Profile details by username, or find accounts by keyword
+- **User Timelines**: Recent posts, optionally including replies
+- **Trends**: Trending topics by WOEID (worldwide, country or city)
+- **Clear Errors**: Missing keys and API errors are reported back to the model instead of returning empty results
 
 ---
 
