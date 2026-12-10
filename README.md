@@ -18,6 +18,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **arXiv Search** - Academic paper discovery (no API key required!)
 - **Perplexica Search** - Web search using Perplexica API with citations
 - **SerpBase Google Search** - Google web search with organic results, featured snippets, and AI Overviews (no self-hosted instance needed)
+- **Floo Sandbox** - Run Python code and shell commands in isolated Floo sandboxes and get the output back in chat
 - **Serply Web Search** - Google web search results with titles, links, and descriptions via the Serply API
 - **Pexels Media Search** - High-quality photos and videos from Pexels API
 - **YouTube Search & Embed** - Search YouTube and play videos in embedded player
@@ -150,6 +151,7 @@ Most tools are designed to work with minimal configuration. Key configuration ar
 41. [SerpBase Google Search Tool](#serpbase-google-search-tool)
 42. [Serply Web Search Tool](#serply-web-search-tool)
 43. [3D Model Viewer](#3d-model-viewer)
+44. [Floo Sandbox Tool](#floo-sandbox-tool)
 ---
 
 ## 🧪 Tools
@@ -1877,6 +1879,30 @@ Google web search via the [SerpBase API](https://serpbase.dev) — organic resul
 
 - Returns up to 10 organic results with title, link, and snippet, plus the featured snippet and AI Overview when Google shows them.
 - Results are returned as markdown with citation events, so Open WebUI can link sources.
+- The tool degrades gracefully: without an API key it returns a clear setup message instead of failing.
+
+---
+
+### Floo Sandbox Tool
+
+### Description
+
+Run agent-supplied Python code or shell commands in an isolated [Floo](https://getfloo.com) sandbox and get stdout, stderr, and the exit code back in chat. Floo sandboxes are micro-VMs that attach only while a command runs and let go when it ends, so nothing is left running between calls and the code never touches the Open WebUI host. The tool uses the official `floo-sandbox` Python SDK (declared in the tool's requirements header), which mirrors the Modal Sandbox API.
+
+### Configuration
+
+- **FLOO_KEY**: Floo API key (required). Create one in your Floo account at https://getfloo.com (the tool passes it to the SDK as `FLOO_API_KEY`).
+- **FLOO_ORG_ID**: Optional org ID, only needed when the API key belongs to a person rather than to one org (default: empty)
+- **APP_NAME**: Name of the Floo app the sandboxes are created under (default: `open-webui-floo-sandbox`)
+- **TIMEOUT_SECONDS**: Sandbox lifetime and per-command timeout in seconds (default: 300, max: 3600)
+
+### Usage
+
+- **Example:** `Run this Python code: print(sum(range(101)))`
+- **Example:** `Check which Python version is available in a clean environment`
+
+- Each call creates a fresh sandbox, runs one program or command, and terminates the sandbox when it finishes.
+- Python code is written to `/tmp/main.py` in the sandbox and run with `python3`.
 - The tool degrades gracefully: without an API key it returns a clear setup message instead of failing.
 
 ---
