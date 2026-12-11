@@ -1626,6 +1626,35 @@ The filter processes annotations in the response stream and emits citation event
 
 ## 🔧 Filters
 
+### Little Canary Text Screening
+
+Screen the final user text before the configured chat model runs. The filter
+sends that text to [Little Canary](https://littlecanary.ai/) on IPv4 loopback.
+A clear result with completed screening continues unchanged. A flag, nonzero
+risk, incomplete result, or unavailable service holds the turn.
+
+1. With [local Ollama](https://ollama.com/) running, pull the canary model and
+   start Little Canary in the Open WebUI server's network namespace.
+
+   ```bash
+   ollama pull qwen2.5:1.5b
+   python -m pip install little-canary==0.5.1
+   little-canary serve --mode block --canary-model qwen2.5:1.5b --timeout 12
+   ```
+
+2. As an Open WebUI admin, open **Settings → Functions** and choose
+   **Import from URL**. Use the Raw URL from
+   [`filters/little_canary_filter.py`](filters/little_canary_filter.py).
+   Save the filter and enable it on a text-only test model in **Workspace → Models**.
+3. The filter uses port `18421` by default. Set its port valve if your
+   Little Canary service uses another port in the same network namespace.
+   Keep the filter deadline longer than the canary model timeout.
+
+Tested on Open WebUI 0.14.0 and Little Canary 0.5.1 with local model stubs.
+The filter accepts up to 4000 UTF-8 bytes in one nonempty text message.
+A populated request-level `files` field or multiple content parts holds the
+turn. Coverage applies to the final user text.
+
 ### Doodle Paint Filter
 
 ### Description
