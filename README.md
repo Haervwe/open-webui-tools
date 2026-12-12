@@ -19,6 +19,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **Perplexica Search** - Web search using Perplexica API with citations
 - **SerpBase Google Search** - Google web search with organic results, featured snippets, and AI Overviews (no self-hosted instance needed)
 - **Serply Web Search** - Google web search results with titles, links, and descriptions via the Serply API
+- **[WebRouter Web Search & Page Reading](https://openwebui.com/posts/bc0880c9-663b-4033-ad03-9a2207c514af)** - Search the web with citations and read public pages as Markdown, keyless by default (Open WebUI Hub tool, Python 3.11+)
 - **Pexels Media Search** - High-quality photos and videos from Pexels API
 - **YouTube Search & Embed** - Search YouTube and play videos in embedded player
 - **Xquik X Data Tool** - Search and look up X posts, users, timelines, and trends
