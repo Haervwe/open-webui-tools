@@ -892,6 +892,14 @@ Text-to-3D on Meshy v7 is sent with `mode: "full"`, which gives a textured mesh;
 
 ---
 
+### PixelDojo and Pixel Router
+
+Import [pixel_media.py](tools/pixel_media.py) into Workspace → Tools. In your user settings enter a [Pixel Router](https://pixelrouter.ai/docs) key (pr_ prefix) or [PixelDojo](https://pixeldojo.ai/api-docs) key (other prefixes). Use a trusted server and never put keys in chat. Try a Pixel Router sandbox key first for simulated results.
+
+Enable the tool and ask for a 16:9 image of a mountain lake or a short vertical video. Ask to check the returned receipt with the same account until complete. The chat shows a temporary link. Save it before expiration and avoid sharing private chats containing links. No media is downloaded by this tool.
+
+Paid jobs require both ALLOW_PAID and interactive confirmation. Prompts go to the chosen service. MAX_USD caps each Router request. PixelDojo bills credits for P-Image or five seconds of 720p P-Video. Check provider activity before retrying a failed submission.
+
 ### MuAPI Media Generator
 
 ### Description
