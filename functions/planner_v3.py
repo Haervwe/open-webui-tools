@@ -78,7 +78,7 @@ from contextlib import asynccontextmanager
 from open_webui.utils.chat import (
     generate_chat_completion as generate_raw_chat_completion,
 )
-from open_webui.utils.tools import get_tools, get_builtin_tools, get_terminal_tools
+from open_webui.utils.tools import get_tools, get_builtin_tools
 from open_webui.utils.middleware import (
     process_tool_result,
     add_file_context,
@@ -100,6 +100,11 @@ from open_webui.models.users import Users
 from open_webui.models.skills import Skills
 from open_webui.models.config import Config as OWUIConfig
 from open_webui.routers.files import upload_file_handler, Files
+
+try:  # 0.13.5+: terminals are called machines
+    from open_webui.utils.tools import get_machine_tools as get_terminal_tools
+except ImportError:
+    from open_webui.utils.tools import get_terminal_tools
 
 try:  # 0.12+
     from open_webui.env import ENABLE_TOOL_SERVERS
@@ -931,6 +936,11 @@ def unpack_terminal_tools_result(result: Any) -> tuple[dict, Any]:
     if isinstance(result, dict):
         return result, None
     return {}, None
+
+
+def get_chat_terminal_id(chat_metadata: dict) -> Optional[str]:
+    """The terminal picked for the chat (``machine_id`` since 0.13.5)."""
+    return chat_metadata.get("machine_id") or chat_metadata.get("terminal_id")
 
 
 # ---------------------------------------------------------------------------
@@ -3119,9 +3129,9 @@ class ToolRegistry:
             v_ids.append("knowledge_agent")
         if getattr(self.valves, "ENABLE_CODE_INTERPRETER_AGENT", True):
             v_ids.append("code_interpreter_agent")
-        if getattr(
-            self.valves, "ENABLE_TERMINAL_AGENT", True
-        ) and self.pipe_metadata.get("terminal_id"):
+        if getattr(self.valves, "ENABLE_TERMINAL_AGENT", True) and get_chat_terminal_id(
+            self.pipe_metadata
+        ):
             v_ids.append("terminal_agent")
 
         # extra_params / valves list
@@ -3233,7 +3243,7 @@ class ToolRegistry:
             self.valves.ENABLE_TERMINAL_AGENT or self.valves.WORKSPACE_TERMINAL_MODELS
         )
 
-        terminal_id = self.pipe_metadata.get("terminal_id")
+        terminal_id = get_chat_terminal_id(self.pipe_metadata)
         if terminal_id and (enable_planner_terminal or not is_terminal_agent_present):
             try:
                 raw_term = await get_terminal_tools(
@@ -3305,7 +3315,7 @@ class ToolRegistry:
                     terminal_sys = ""
                     if va.type == "terminal":
                         try:
-                            terminal_id = self.pipe_metadata.get("terminal_id")
+                            terminal_id = get_chat_terminal_id(self.pipe_metadata)
                             raw_term = await get_terminal_tools(
                                 self.request, terminal_id, self.user, extra_params
                             )
@@ -3491,7 +3501,7 @@ class ToolRegistry:
                     if m.strip()
                 ]
                 if model_id in workspace_terminal_models:
-                    terminal_id = self.pipe_metadata.get("terminal_id")
+                    terminal_id = get_chat_terminal_id(self.pipe_metadata)
                     if terminal_id:
                         try:
                             raw_term = await get_terminal_tools(
@@ -3636,7 +3646,7 @@ Your goal is to verify if the subagent's FINAL response is complete, accurate, a
 
         metadata = metadata or {}
         pipe_meta = metadata.get("__metadata__", {})
-        terminal_id = pipe_meta.get("terminal_id")
+        terminal_id = get_chat_terminal_id(pipe_meta)
 
         # Follow-up Detection (v3.3 pattern)
         # We consider it a follow-up if there are more than 1 user messages in the history.
@@ -5691,7 +5701,7 @@ class PlannerEngine:
         is_terminal_agent_present = (
             valves.ENABLE_TERMINAL_AGENT or valves.WORKSPACE_TERMINAL_MODELS
         )
-        terminal_id = self.metadata.get("__metadata__", {}).get("terminal_id")
+        terminal_id = get_chat_terminal_id(self.metadata.get("__metadata__", {}))
 
         if terminal_id and (enable_planner_terminal or not is_terminal_agent_present):
             try:
@@ -5917,7 +5927,7 @@ class PlannerEngine:
         is_terminal_agent_present = (
             valves.ENABLE_TERMINAL_AGENT or valves.WORKSPACE_TERMINAL_MODELS
         )
-        terminal_id = self.metadata.get("__metadata__", {}).get("terminal_id")
+        terminal_id = get_chat_terminal_id(self.metadata.get("__metadata__", {}))
 
         if terminal_id and (enable_planner_terminal or not is_terminal_agent_present):
             try:
