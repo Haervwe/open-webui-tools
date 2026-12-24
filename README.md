@@ -35,6 +35,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **OpenWeatherMap Forecast Tool** - Interactive weather widget with current conditions and forecasts
 - **[Knowledge Base Manager](https://github.com/izyazev/open-webui-knowledge-base-manager)** - Manage knowledge bases, directories, and files directly from chat with nested paths and safe deletions
 - **3D Model Viewer** - View GLB / glTF models already in Open WebUI in an interactive inline 3D viewer
+- **Primitive Worker Estimate** - Estimate the cost of retries and check whether a batch fits the project queue
 
 
 ### 🔄 **Function Pipes**
@@ -150,6 +151,7 @@ Most tools are designed to work with minimal configuration. Key configuration ar
 41. [SerpBase Google Search Tool](#serpbase-google-search-tool)
 42. [Serply Web Search Tool](#serply-web-search-tool)
 43. [3D Model Viewer](#3d-model-viewer)
+44. [Primitive Worker Estimate](#primitive-worker-estimate)
 ---
 
 ## 🧪 Tools
@@ -1920,6 +1922,22 @@ Shows a GLB / glTF 3D model that is already stored in Open WebUI in an interacti
 - A `.gltf` that points to separate `.bin` or texture files may not load. Use a self-contained `.glb`.
 
 ![3D Model Viewer](img/3d_model_viewer.png)
+
+---
+
+### Primitive Worker Estimate
+
+How much do 30 short retries add to 300 exports? This tool checks hosted JavaScript and TypeScript jobs against Primitive's public rates and project limits. It prices the runs with and without a retry separately.
+
+This needs Open WebUI's standard Python tool runtime with `aiohttp` and outbound HTTPS. The optional Monty sandbox cannot run it. No API key is needed.
+
+Review [the Python tool](tools/primitive_worker_estimate.py), copy it into **Workspace > Tools**, save and enable it for an interactive chat. Ask explicitly with hypothetical numbers.
+
+> Use Primitive Worker Estimate for 300 exports. Each first attempt takes 600 seconds including launch. Give each attempt a 600 second timeout. Only 30 exports retry once for 20 seconds each. How much do those retries add?
+
+Check the numbers before confirming. The tool sends whole counts, durations and the two-attempt policy to `https://primitivesystems.dev/mcp` over HTTPS. The service sees the server's outbound IP. The tool sends no chat text, files, user IDs or credentials. Without a live confirmation it sends nothing.
+
+This models 330 attempts. The estimated usage includes retries. The temporary hold is per run. Check the reported limit on unfinished runs before planning a batch. This tool never submits work or reserves funds.
 
 ---
 
