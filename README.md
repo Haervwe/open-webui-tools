@@ -19,6 +19,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **Perplexica Search** - Web search using Perplexica API with citations
 - **SerpBase Google Search** - Google web search with organic results, featured snippets, and AI Overviews (no self-hosted instance needed)
 - **Serply Web Search** - Google web search results with titles, links, and descriptions via the Serply API
+- **PDF Redaction & Metadata Auditor** - Zero-dependency offline static PDF auditor (Python stdlib) that detects fake black-box overlay redactions, residual `/Info` & XMP metadata, and incremental `%%EOF` saves before RAG ingestion or document sharing
 - **Pexels Media Search** - High-quality photos and videos from Pexels API
 - **YouTube Search & Embed** - Search YouTube and play videos in embedded player
 - **Xquik X Data Tool** - Search and look up X posts, users, timelines, and trends
@@ -149,6 +150,7 @@ Most tools are designed to work with minimal configuration. Key configuration ar
 40. [Support](#support)
 41. [SerpBase Google Search Tool](#serpbase-google-search-tool)
 42. [Serply Web Search Tool](#serply-web-search-tool)
+43. [PDF Redaction & Metadata Auditor](#pdf-redaction--metadata-auditor)
 43. [3D Model Viewer](#3d-model-viewer)
 ---
 
@@ -1922,6 +1924,18 @@ Shows a GLB / glTF 3D model that is already stored in Open WebUI in an interacti
 ![3D Model Viewer](img/3d_model_viewer.png)
 
 ---
+
+### PDF Redaction & Metadata Auditor
+
+#### Description
+Zero-dependency, pure Python stdlib offline static PDF auditor (`tools/pdf_redaction_audit_tool.py`) for catching fake black-box overlay redactions, residual `/Info` & XMP metadata, and multiple `%%EOF` incremental updates before sharing PDFs or ingesting them into Open WebUI Knowledge Bases. Maintained alongside the MIT-licensed [`Sophon-LLC/sophon-mcp`](https://github.com/Sophon-LLC/sophon-mcp) project.
+
+#### Configuration
+- No API keys, external Python packages, or network calls required.
+
+#### Usage
+- Copy `tools/pdf_redaction_audit_tool.py` into **Workspace > Tools**.
+- Call `audit_pdf_base64_locally(pdf_base64, canary="")` to receive a structured JSON audit report (`risk_level`, `signals`, `findings`, and explicit read-only scope notes).
 
 ## 📦 Installation
 
