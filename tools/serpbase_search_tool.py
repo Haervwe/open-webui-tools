@@ -55,14 +55,14 @@ def _format_organic(results: list[dict]) -> str:
     """Format organic results as a markdown list."""
     lines = []
     for i, r in enumerate(results, start=1):
-        title = r.get("title", "").strip()
+        title = (r.get("title") or "").strip()
         link = r.get("link") or r.get("url") or ""
         snippet = (r.get("snippet") or "").strip()
         if title:
             lines.append(f"{i}. **{title}**")
         else:
             lines.append(f"{i}. {link}")
-        if link:
+        if title and link:
             lines.append(f"   {link}")
         if snippet:
             lines.append(f"   {snippet}")
@@ -217,7 +217,7 @@ class Tools:
             if __event_emitter__:
                 doc_parts = []
                 for r in organic[:num]:
-                    title = r.get("title", "").strip()
+                    title = (r.get("title") or "").strip()
                     link = r.get("link") or r.get("url") or ""
                     snippet = (r.get("snippet") or "").strip()
                     entry = title or link
