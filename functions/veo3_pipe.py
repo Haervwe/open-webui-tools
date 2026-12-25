@@ -4,18 +4,18 @@ authors:
     - Haervwe
 author_url: https://github.com/Haervwe/open-webui-tools
 funding_url: https://github.com/Haervwe/open-webui-tools
-description: Generate videos using Google's Veo 3.1 model via Gemini API.
+description: Generate videos using Google's Gemini Omni Flash model via Gemini API.
 required_open_webui_version: 0.9.1
-requirements: google-genai
-version: 2.2.0
+requirements: google-genai>=3.0.0
+version: 2.3.0
 license: MIT
 
-This pipe generates videos using Google's Veo 3.1 model through the Gemini API.
-It supports text-to-video generation, image-to-video, and reference images.
+This pipe generates videos using Google's Gemini Omni Flash model through the Gemini
+API (Google shut Veo down there on October 22, 2026). It supports text-to-video
+generation and image-to-video.
 """
 
 import asyncio
-import base64
 import html
 import io
 import json
@@ -29,7 +29,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 
 from fastapi import HTTPException, UploadFile
 from google import genai
-from google.genai.types import Image
+from google.genai.types import FileState, HttpOptions, HttpRetryOptions
 from open_webui.models.chats import Chats
 from open_webui.models.users import User, UserModel, Users
 from open_webui.routers.files import upload_file_handler  # type: ignore
@@ -567,9 +567,9 @@ class Pipe:
             json_schema_extra={"input": {"type": "password"}},
         )
         MODEL: str = Field(
-            title="Veo Model",
-            default="veo-3.1-generate-preview",
-            description="The Veo model to use for video generation.",
+            title="Video Model",
+            default="gemini-omni-1.2-flash",
+            description="The Gemini Omni model to use for video generation.",
         )
         ENHANCE_PROMPT: bool = Field(
             title="Enhance Prompt",
@@ -586,7 +586,7 @@ class Pipe:
             default="""
             You are a video prompt engineering assistant.
             For each request, you will receive a user-provided prompt for video generation.
-            Generate a single, improved video generation prompt for the Veo model using best practices.
+            Generate a single, improved video generation prompt for the Gemini Omni Flash model using best practices.
             Be specific and descriptive: use exact color names, detailed adjectives, and clear action verbs.
             Focus on cinematic elements, camera movements, lighting, and visual style.
             Include timing and pacing descriptions where appropriate.
@@ -717,6 +717,30 @@ class Pipe:
             prefix="veo3_video",
         )
 
+    @staticmethod
+    async def _download_video(client: Any, uri: str) -> bytes:
+        """Wait until Google has the finished file ready, then download it.
+
+        The video is rendered and billed by now, so a failed read is tried again;
+        only five in a row give up. pipe() bounds the whole wait.
+        """
+        failures = 0
+        while True:
+            try:
+                file = await client.files.get(name=uri)
+                if file.state == FileState.ACTIVE:
+                    return await client.files.download(file=uri)
+                failures = 0
+            except Exception as e:
+                failures += 1
+                if failures == 5:
+                    raise
+                logger.warning(f"Could not read the finished video, trying again: {e}")
+            else:
+                if file.state == FileState.FAILED:
+                    raise Exception("Google could not process the finished video.")
+            await asyncio.sleep(5)
+
     async def enhance_prompt(
         self,
         prompt: str,
@@ -828,7 +852,7 @@ class Pipe:
     ) -> Union[Dict[str, Any], str]:
         """
         Main function of the Pipe class.
-        Generates videos using Veo 3.1 via Gemini API.
+        Generates videos using Gemini Omni Flash via Gemini API.
         """
         # Background tasks (title/tags/follow-ups...) must not start a paid video job.
         if __task__:
@@ -840,7 +864,7 @@ class Pipe:
                 return None
 
         # Per-request state stays local: Open WebUI caches the function module, so
-        # one Pipe instance serves concurrent requests (Veo polls for minutes).
+        # one Pipe instance serves concurrent requests (a video takes minutes).
         emitter: Callable[..., Any] = __event_emitter__
         request = __request__
         user = await Users.get_user_by_id(__user__["id"])
@@ -876,6 +900,15 @@ class Pipe:
                 enhanced_block,
             )
 
+        # Valves saved before the shutdown may still name a Veo model.
+        if "veo-" in self.valves.MODEL:
+            return await self._fail(
+                emitter,
+                "Google shut Veo down in the Gemini API on October 22, 2026. "
+                "Please set MODEL to gemini-omni-1.2-flash in valves.",
+                enhanced_block,
+            )
+
         await emitter(
             {
                 "type": "status",
@@ -889,86 +922,58 @@ class Pipe:
         )
 
         try:
-            client = genai.Client(api_key=self.valves.GOOGLE_API_KEY)
-
-            # Generate video. google-genai's client is synchronous: run every call in a
-            # worker thread so the Open WebUI event loop is never blocked.
-            if base64_images:
-                # Image-to-video generation
-                # Note: The Gemini API currently supports one image for video generation.
-                try:
-                    first_image = base64_images[0]
-                    image_bytes = base64.b64decode(first_image["base64"])
-                    image_input = Image(
-                        image_bytes=image_bytes, mime_type=first_image["mime_type"]
-                    )
-                except Exception as e:
-                    logger.error(f"Failed to decode base64 image: {e}")
-                    return await self._fail(
-                        emitter,
-                        f"Invalid image format provided: {e}", enhanced_block
-                    )
-
-                operation = await asyncio.to_thread(
-                    client.models.generate_videos,
-                    model=self.valves.MODEL,
-                    prompt=prompt,
-                    image=image_input,
-                )
-            else:
-                # Text-to-video generation
-                operation = await asyncio.to_thread(
-                    client.models.generate_videos,
-                    model=self.valves.MODEL,
-                    prompt=prompt,
-                )
-
-            # Poll for completion
             start_time = time.time()
-            while not operation.done:
-                if time.time() - start_time > self.valves.MAX_WAIT_TIME:
-                    return await self._fail(
-                        emitter,
-                        f"Video generation timed out after {self.valves.MAX_WAIT_TIME} seconds.",
-                        enhanced_block,
-                    )
+            video_input: List[Dict[str, Any]] = [{"type": "text", "text": prompt}]
+            if base64_images:
+                # The first image is the starting frame. Omni reads an image's role
+                # from the prompt, so say it there, as Google's own examples do.
+                video_input = [
+                    {
+                        "type": "image",
+                        "data": base64_images[0]["base64"],
+                        "mime_type": base64_images[0]["mime_type"],
+                    },
+                    {
+                        "type": "text",
+                        "text": f"{prompt}\nUse this image as the starting frame.",
+                    },
+                ]
 
-                await asyncio.sleep(10)
-                operation = await asyncio.to_thread(client.operations.get, operation)
+            client = genai.Client(
+                api_key=self.valves.GOOGLE_API_KEY,
+                http_options=HttpOptions(
+                    timeout=self.valves.MAX_WAIT_TIME * 1000,
+                    # One order per message: left alone, google-genai sends a create up
+                    # to five times after a 429 or 5xx, and each may be a paid video.
+                    retry_options=HttpRetryOptions(attempts=1),
+                ),
+            )
+            async with asyncio.timeout(self.valves.MAX_WAIT_TIME), client.aio as gemini:
+                # Answers when the video is rendered. The async client blocks neither
+                # the Open WebUI event loop nor a worker thread for those minutes.
+                interaction = await gemini.interactions.create(
+                    model=self.valves.MODEL,
+                    input=video_input,
+                    response_format={"type": "video", "delivery": "uri"},
+                )
+                video = interaction.output_video
+                if not video or not video.uri:
+                    reason = (
+                        interaction.output_text
+                        or interaction.errors
+                        or interaction.status
+                    )
+                    raise Exception(f"Gemini returned no video: {str(reason)[:300]}")
+
+                # Download video into memory (no temp file in the server's working directory)
+                video_data = await self._download_video(gemini, video.uri)
+
+            if not video_data:
+                raise Exception("Gemini returned an empty video.")
+            video_mime = video.mime_type or "video/mp4"
 
             # Calculate total elapsed time
             total_elapsed = int(time.time() - start_time)
-
-            op_error = getattr(operation, "error", None)
-            if op_error:
-                detail = (
-                    op_error.get("message") if isinstance(op_error, dict) else None
-                )
-                raise Exception(
-                    f"Veo reported an error: {str(detail)[:300]}"
-                    if detail
-                    else "Veo reported an error."
-                )
-            if not operation.response or not operation.response.generated_videos:
-                raise Exception(
-                    "Video generation operation completed without a response."
-                )
-
-            # Download video into memory (no temp file in the server's working directory)
-            generated_video = operation.response.generated_videos[0]
-            downloaded = await asyncio.to_thread(
-                client.files.download, file=generated_video.video
-            )
-            video_data = (
-                downloaded
-                if isinstance(downloaded, (bytes, bytearray)) and downloaded
-                else getattr(generated_video.video, "video_bytes", None)
-            )
-            if not video_data:
-                raise Exception("Veo returned an empty video.")
-            video_mime = (
-                getattr(generated_video.video, "mime_type", None) or "video/mp4"
-            )
 
             await emitter(
                 {
@@ -985,7 +990,7 @@ class Pipe:
             # Save to Open WebUI storage, linked to this chat message
             saved = await self._save_video_and_get_public_url(
                 request,
-                bytes(video_data),
+                video_data,
                 video_mime,
                 user,
                 metadata=__metadata__,
@@ -999,7 +1004,7 @@ class Pipe:
             video_embed = video_player_embed(
                 public_video_url,
                 prompt=prompt,
-                title="Veo 3 Video",
+                title="Gemini Omni Video",
                 download_names=[f"veo3_video{ext}"],
             )
 
@@ -1036,6 +1041,12 @@ class Pipe:
             return await self._fail(
                 emitter,
                 f"The video was generated, but could not be saved to Open WebUI: {e}",
+                enhanced_block,
+            )
+        except TimeoutError:
+            return await self._fail(
+                emitter,
+                f"Video generation timed out after {self.valves.MAX_WAIT_TIME} seconds.",
                 enhanced_block,
             )
         except Exception as e:
