@@ -31,6 +31,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **ComfyUI Text-to-Video** - Generate short videos from text using ComfyUI (default WAN 2.2 workflow)
 - **Atlas Cloud Media Generator** - Multi-modal image generation, image editing, and text/image/audio-to-video using Atlas Cloud AI
 - **MuAPI Media Generator** - Generate images and text/image-to-video outputs through MuAPI
+- **loopling Video Generator** - Generate videos from text or from an image through the loopling API
 - **Flux Kontext ComfyUI** - Professional image editing
 - **OpenWeatherMap Forecast Tool** - Interactive weather widget with current conditions and forecasts
 - **[Knowledge Base Manager](https://github.com/izyazev/open-webui-knowledge-base-manager)** - Manage knowledge bases, directories, and files directly from chat with nested paths and safe deletions
@@ -150,6 +151,7 @@ Most tools are designed to work with minimal configuration. Key configuration ar
 41. [SerpBase Google Search Tool](#serpbase-google-search-tool)
 42. [Serply Web Search Tool](#serply-web-search-tool)
 43. [3D Model Viewer](#3d-model-viewer)
+44. [loopling Video Generator](#loopling-video-generator)
 ---
 
 ## 🧪 Tools
@@ -944,6 +946,48 @@ For image-to-video, an image attached in the chat (Open WebUI passes it as a `da
 - [Seedance text-to-video model contract](https://api.muapi.ai/api/v1/models/seedance-2.5-text-to-video)
 - [Seedance image-to-video model contract](https://api.muapi.ai/api/v1/models/seedance-2.5-image-to-video)
 
+
+---
+
+### loopling Video Generator
+
+### Description
+
+Generate videos in Open WebUI chat through the [loopling](https://loopling.ai) video API, from a text prompt or from an image that becomes the first frame. One key reaches every video model loopling offers, among them HappyWan, Seedance, Kling and PixVerse; the model and the resolution are valves.
+
+The implementation lives at `tools/loopling_media_tool.py`.
+
+### Configuration
+
+- `LOOPLING_API_KEY` (str): loopling API key (required), created at [loopling.ai/developers/keys](https://loopling.ai/developers/keys) after a first top-up. It can also be supplied as a per-user User Valve.
+- `API_BASE_URL` (str): loopling API base URL (default: `https://loopling.ai/v1`).
+- `VIDEO_MODEL` (str): Video model ID, for text and for images (default: `happywan`). See [all models](https://loopling.ai/developers/docs/models); `magi-2.5` and `magi-2` take no first frame.
+- `RESOLUTION` (str): `480p`, `720p`, `1080p`, `2k` or `4k`, as far as the model has it (default: `720p`).
+- `RETURN_HTML_EMBED` (bool): Return an inline HTML video player (default: `True`).
+
+User Valves can override the API key, the model and the resolution.
+
+### Usage
+
+1. **Install and configure the tool**
+   - Copy `tools/loopling_media_tool.py` into Open WebUI Workspace > Tools.
+   - Enter `LOOPLING_API_KEY` in the tool Valves.
+2. **Generate videos in chat**
+   - **Text-to-video:** *"Generate a 5-second video of ocean waves at sunset, 16:9"*
+   - **Image-to-video:** Attach an image and ask *"Animate this image into a video"*
+   - **Collect a video:** *"Collect the video vgen_..."*, with the ID from the status line
+
+Every generation is charged to the balance of the key, by the second; the status line shows the cost when the video is ready. A video usually takes a few minutes and can take longer than ten. The tool waits until loopling reports its end, so there is no timeout to set.
+
+A video that was ordered is not lost when the chat is stopped, the server restarts, or the file is larger than Open WebUI's maximum upload size (`rag.file.max_size`): `collect_video` brings it into the chat later without ordering it again.
+
+Videos are downloaded into Open WebUI file storage and shown from `/api/v1/files/{id}/content`. An attached image is uploaded to loopling (30 MB limit); a public HTTP(S) `image_url` is passed on as it is. Each order also carries the note `client: open-webui-tools`, and nothing about the user.
+
+### API references
+
+- [Create a video generation](https://loopling.ai/developers/docs/create-video-generation)
+- [Models and their limits](https://loopling.ai/developers/docs/models)
+- [Errors](https://loopling.ai/developers/docs/errors)
 
 ---
 
