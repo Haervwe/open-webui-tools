@@ -16,7 +16,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 ### 🛠️ **Tools**
 
 - **arXiv Search** - Academic paper discovery (no API key required!)
-- **Perplexica Search** - Web search using Perplexica API with citations
+- **Perplexica Search** - Web search using the Vane API with citations
 - **SerpBase Google Search** - Google web search with organic results, featured snippets, and AI Overviews (no self-hosted instance needed)
 - **Serply Web Search** - Google web search results with titles, links, and descriptions via the Serply API
 - **Pexels Media Search** - High-quality photos and videos from Pexels API
@@ -183,17 +183,17 @@ Search arXiv.org for relevant academic papers on any topic. No API key required!
 
 ### Description
 
-Search the web for factual information, current events, or specific topics using the Perplexica API. This tool provides comprehensive search results with citations and sources, making it ideal for research and information gathering. [Perplexica](https://github.com/ItzCrazyKns/Perplexica) is an open-source AI-powered search engine and alternative to Perplexity AI that must be self-hosted locally. It uses advanced language models to provide accurate, contextual answers with proper source attribution.
+Search the web for factual information, current events, or specific topics using the Vane API (formerly Perplexica). This tool provides comprehensive search results with citations and sources, making it ideal for research and information gathering. [Vane](https://github.com/ItzCrazyKns/Vane) is an open-source AI-powered search engine and alternative to Perplexity AI that must be self-hosted locally. It uses advanced language models to provide accurate, contextual answers with proper source attribution.
 
 ### Configuration
 
-- `BASE_URL` (str): Base URL for the Perplexica API (default: `http://host.docker.internal:3001`)
+- `BASE_URL` (str): Base URL for the Vane API (default: `http://host.docker.internal:3001`)
 - `OPTIMIZATION_MODE` (str): Search optimization mode - "speed" or "balanced" (default: `balanced`)
 - `CHAT_MODEL` (str): Default chat model for search processing (default: `llama3.1:latest`)
 - `EMBEDDING_MODEL` (str): Default embedding model for search (default: `bge-m3:latest`)
 - `OLLAMA_BASE_URL` (str): Base URL for Ollama API (default: `http://host.docker.internal:11434`)
 
-**Prerequisites**: You must have [Perplexica](https://github.com/ItzCrazyKns/Perplexica) installed and running locally at the configured URL. Perplexica is a self-hosted open-source search engine that requires Ollama with the specified chat and embedding models. Follow the installation instructions in the Perplexica repository to set up your local instance.
+**Prerequisites**: You must have [Vane](https://github.com/ItzCrazyKns/Vane) (formerly Perplexica) installed and running locally at the configured URL. Vane is a self-hosted open-source search engine that requires Ollama with the specified chat and embedding models. Follow the installation instructions in the Vane repository, or the step-by-step [community install guide](https://vaneai.org/install/), to set up your local instance.
 
 ### Usage
 
@@ -497,7 +497,7 @@ See the [MiniMax speech API documentation](https://platform.minimax.io/docs/api-
 
 ### Description
 
-AI-powered web search using Perplexica with streaming responses, intelligent citations, and comprehensive source tracking. This function pipe integrates with your self-hosted Perplexica instance to provide real-time web search capabilities with proper source attribution, making it perfect for research, fact-checking, and staying up-to-date with current events.
+AI-powered web search using Vane (formerly Perplexica) with streaming responses, intelligent citations, and comprehensive source tracking. This function pipe integrates with your self-hosted Vane instance to provide real-time web search capabilities with proper source attribution, making it perfect for research, fact-checking, and staying up-to-date with current events.
 
 ### Configuration
 
@@ -513,7 +513,7 @@ AI-powered web search using Perplexica with streaming responses, intelligent cit
 - `max_history_pairs` (int): Maximum conversation history pairs to include (default: 12)
 - `perplexica_timeout_ms` (int): HTTP socket read timeout in milliseconds (default: 1500)
 
-**Prerequisites**: You must have [Perplexica](https://github.com/ItzCrazyKns/Perplexica) installed and running locally. Perplexica is an open-source AI-powered search engine that requires setup with Ollama or OpenAI-compatible providers.
+**Prerequisites**: You must have [Vane](https://github.com/ItzCrazyKns/Vane) (formerly Perplexica) installed and running locally. Vane is an open-source AI-powered search engine that requires setup with Ollama or OpenAI-compatible providers.
 
 ### Usage
 
@@ -523,7 +523,7 @@ AI-powered web search using Perplexica with streaming responses, intelligent cit
   Investigate the latest news on AI regulation for different areas US europe , china, etc, do only one tool call
   ```
 
-- Automatically routes search queries to Perplexica
+- Automatically routes search queries to Vane
 - Provides streaming responses with real-time updates
 - Emits citations with source metadata for each result
 - Handles conversation history for contextual searches
@@ -541,14 +541,14 @@ AI-powered web search using Perplexica with streaming responses, intelligent cit
 
 ### Getting Started
 
-1. **Install Perplexica:**
-   - Follow the [Perplexica installation guide](https://github.com/ItzCrazyKns/Perplexica)
+1. **Install Vane (formerly Perplexica):**
+   - Follow the [Vane installation guide](https://github.com/ItzCrazyKns/Vane), or the step-by-step [community install guide](https://vaneai.org/install/)
    - Set up your chat and embedding providers (Ollama, OpenAI, etc.)
-   - Start the Perplexica server (default: http://localhost:3001)
+   - Start the Vane server (default: http://localhost:3001)
 
 2. **Configure the Pipe:**
    - Open the pipe's Valves settings in Open WebUI
-   - Set `perplexica_api_url` to your Perplexica instance URL
+   - Set `perplexica_api_url` to your Vane instance URL
    - Configure your chat and embedding providers/models
    - Adjust focus mode and optimization settings as needed
 
@@ -1962,7 +1962,7 @@ MIT License
   - [Ollama](https://github.com/ollama/ollama)
   - [Open WebUI](https://github.com/open-webui/open-webui)
   - [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
-  - [Perplexica](https://github.com/ItzCrazyKns/Perplexica)
+  - [Vane](https://github.com/ItzCrazyKns/Vane)
   - [Letta](https://github.com/letta-ai/letta)
   - [Mopidy](https://github.com/mopidy/mopidy)
   - [Mopidy-Iris](https://github.com/jaedb/Iris)
