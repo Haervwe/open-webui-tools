@@ -75,6 +75,7 @@ from starlette.datastructures import Headers
 import io
 import contextlib
 from contextlib import asynccontextmanager
+from open_webui.constants import TASKS
 from open_webui.utils.chat import (
     generate_chat_completion as generate_raw_chat_completion,
 )
@@ -7171,6 +7172,7 @@ Your goal is to fulfill the user's request.""",
         __files__: list = None,
         __chat_id__: str = None,
         __message_id__: str = None,
+        __task__: str | None = None,
         **kwargs,
     ) -> Union[str, Generator, AsyncGenerator]:
         """
@@ -7185,6 +7187,23 @@ Your goal is to fulfill the user's request.""",
 
         # Ensure metadata is present even if not passed
         __metadata__ = __metadata__ or body.get("metadata", {})
+
+        task = __task__ or (__metadata__ or {}).get("task")
+        if task in (
+            TASKS.TITLE_GENERATION,
+            TASKS.TAGS_GENERATION,
+            TASKS.FOLLOW_UP_GENERATION,
+        ):
+            user = await Users.get_user_by_id(__user__.get("id"))
+            response = await generate_raw_chat_completion(
+                __request__,
+                {**body, "model": self.valves.PLANNER_MODEL, "stream": False},
+                user=user,
+            )
+            if not isinstance(response, dict) or not response.get("choices"):
+                raise ValueError("Planner helper task returned no completion")
+            yield response["choices"][0]["message"]["content"] or ""
+            return
 
         self.user_valves = (
             __user__.pop("valves", None)
