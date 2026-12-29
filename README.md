@@ -46,7 +46,7 @@ This repository contains **20+ specialized tools and functions** designed to enh
 - **Mopidy Music Controller** - Music server management
 - **Letta Agent** - Autonomous agent integration
 - **Perplexica Pipe** - AI-powered web search with streaming responses and citations
-- **Google Veo Text-to-Video & Image-to-Video** - Generate videos from text or a single image using Google Veo (only one image supported as input)
+- **Google Veo Text-to-Video & Image-to-Video** - Generate videos from text or a single image using Google's Gemini Omni Flash (only one image supported as input)
 - **MiniMax LLM Pipe** - Route chat completions to MiniMax's OpenAI-compatible API with M3.1 Flash (default) and M3 (1M context, image/video input)
 
 ### 🔧 **Filters**
@@ -1195,14 +1195,16 @@ Saved `ENABLED_MODELS` settings and explicit legacy/custom model IDs are preserv
 
 ### Description
 
-Generate high-quality videos from text prompts or a single image using Google Veo via the Gemini API. This pipe enables advanced video generation capabilities directly from Open WebUI, supporting creative and professional use cases. It supports both text-to-video and image-to-video generation.
+Generate high-quality videos from text prompts or a single image using Gemini Omni Flash via the Gemini API. This pipe enables advanced video generation capabilities directly from Open WebUI, supporting creative and professional use cases. It supports both text-to-video and image-to-video generation.
 
 **Note:** Only one image is supported as input at this time. Multi-image input is not available.
+
+**Note:** Google shut Veo down in the Gemini API on October 22, 2026, so the pipe now uses its successor there, Gemini Omni Flash. If your saved valves name a Veo model, set `MODEL` to `gemini-omni-1.2-flash`.
 
 ### Configuration
 
 - `GOOGLE_API_KEY` (str): Google API key for Gemini API access (required)
-- `MODEL` (str): The Veo model to use for video generation (default: "veo-3.1-generate-preview")
+- `MODEL` (str): The Gemini Omni model to use for video generation (default: "gemini-omni-1.2-flash")
 - `ENHANCE_PROMPT` (bool): Use vision model to enhance prompt (default: False)
 - `VISION_MODEL_ID` (str): Vision model to be used as prompt enhancer
 - `ENHANCER_SYSTEM_PROMPT` (str): System prompt for prompt enhancement process
@@ -1210,7 +1212,7 @@ Generate high-quality videos from text prompts or a single image using Google Ve
 
 **Prerequisites:**
 - You must have access to the Google Gemini API and a valid API key.
-- Only one image is supported as input for image-to-video generation (Gemini API limitation).
+- Only one image is supported as input for image-to-video generation; it becomes the starting frame.
 
 ### Usage
 
@@ -1228,13 +1230,13 @@ Generate high-quality videos from text prompts or a single image using Google Ve
 
 - **Text-to-Video:** Generate videos from descriptive text prompts
 - **Image-to-Video:** Animate a single image into a video sequence
-- **High Quality:** Leverages Google Veo's advanced video generation models
+- **High Quality:** Leverages Google's Gemini Omni Flash video model, with sound
 - **Direct Embedding:** Returns markdown-formatted video links for display in chat
 - **Status Updates:** Progress and error reporting during generation
 
 ### Limitations
 
-- Only one image is supported as input for image-to-video generation (Gemini API limitation)
+- Only one image is supported as input for image-to-video generation
 - Multi-image or video editing features are not available
 
 ### Example Output
