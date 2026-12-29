@@ -6847,11 +6847,20 @@ class PlannerEngine:
             # Strip any secondary system messages to avoid Jinja "System message must be at the beginning"
             msgs = [msgs[0]] + [m for m in msgs[1:] if m.get("role") != "system"]
 
-            # v3.6.8: Use msgs for the judge call
+            # A trailing assistant turn is treated as a prefill by llama.cpp.
+            msgs.append(
+                {
+                    "role": "user",
+                    "content": "Return your verdict on the incomplete tasks as JSON following the schema.",
+                }
+            )
+
             judge_body = {
                 **body,
                 "model": valves.REVIEW_MODEL or valves.PLANNER_MODEL,
                 "messages": msgs,
+                "tools": None,
+                "tool_choice": None,
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {
