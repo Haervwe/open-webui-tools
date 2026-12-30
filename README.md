@@ -1342,7 +1342,9 @@ Search arXiv.org for relevant academic papers and iteratively refine a research 
 ### Configuration
 
 - `model`: The model ID from your LLM provider
-- `tavily_api_key`: Required. Obtain your API key from tavily.com
+- `keenable_api_key`: Optional. API key for [Keenable](https://docs.keenable.ai/api-reference/search). When set, web search uses Keenable.
+- `tavily_api_key`: Optional. Obtain your API key from tavily.com. Used when no Keenable key is configured in the pipe.
+- `web_search_provider`: `auto` (default), `keenable`, or `tavily`. Set to `tavily` to always use Tavily. In `auto` mode, if neither key is configured in the pipe, the `KEENABLE_API_KEY` environment variable enables Keenable. Configure at least one search key to include web results.
 - `max_web_search_results`: Number of web search results to fetch per query
 - `max_arxiv_results`: Number of results to fetch from the arXiv API per query
 - `tree_breadth`: Number of child nodes explored per MCTS iteration

@@ -6,7 +6,7 @@ author_url: https://github.com/Haervwe/open-webui-tools/
 funding_url: https://github.com/Haervwe/open-webui-tools
 original MCTS implementation i based this project of: https://github.com/av // https://openwebui.com/f/everlier/mcts/
 git: https://github.com/Haervwe/open-webui-tools
-version: 0.5.1
+version: 0.5.2
 required_open_webui_version: 0.9.1
 """
 
@@ -16,8 +16,9 @@ import random
 import re
 import math
 import json
+import os
 import aiohttp
-from typing import List, Dict, AsyncGenerator, Callable, Awaitable
+from typing import List, Dict, AsyncGenerator, Callable, Awaitable, Literal
 from pydantic import BaseModel, Field
 from open_webui.constants import TASKS
 
@@ -246,6 +247,13 @@ class Pipe:
         MODEL: str = Field(
             default=None, description="Model to use (model id from ollama)"
         )
+        KEENABLE_API_KEY: str = Field(
+            default="", description="API key for Keenable search service. When empty, KEENABLE_API_KEY from the environment is used only if no Tavily key is configured.",
+            json_schema_extra={"input": {"type": "password"}},
+        )
+        WEB_SEARCH_PROVIDER: Literal["auto", "keenable", "tavily"] = Field(
+            default="auto", description="Web search provider. auto uses the configured Keenable key, then the configured Tavily key, then the KEENABLE_API_KEY environment variable.",
+        )
         TAVILY_API_KEY: str = Field(
             default="", description="API key for Tavily search service",
             json_schema_extra={"input": {"type": "password"}},
@@ -373,8 +381,59 @@ class Pipe:
             await self.emit_status("tool", error_msg, True)
             return []
 
+    async def _keenable_search(self, query: str, api_key: str) -> List[Dict]:
+        """Search the web using the keyed Keenable API."""
+        if not api_key:
+            return []
+        try:
+            count = max(1, int(self.valves.MAX_SEARCH_RESULTS))
+            data = {
+                "query": query,
+                "max_results": count,
+                "mode": "realtime",
+                "snippet_max_length": min(10000, max(180, 6000 // count)),
+                "disable_cards": True,
+            }
+            headers = {"Content-Type": "application/json", "X-API-Key": api_key}
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+                async with session.post("https://api.keenable.ai/v1/search", headers=headers, json=data, allow_redirects=False) as response:
+                    if not 200 <= response.status < 300:
+                        logger.error(f"Keenable API error: {response.status}")
+                        return []
+                    result = await response.json()
+                    if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+                        logger.error("Keenable API response has no results array")
+                        return []
+                    output = []
+                    for index, item in enumerate(result["results"]):
+                        if not isinstance(item, dict) or not isinstance(item.get("url"), str) or not item["url"]:
+                            continue
+                        output.append({
+                            "title": item.get("title") if isinstance(item.get("title"), str) else item["url"],
+                            "url": item["url"],
+                            "content": item.get("snippet") if isinstance(item.get("snippet"), str) else "",
+                        })
+                    return output
+        except Exception as e:
+            logger.error(f"Keenable search error: {e}")
+            return []
+
     async def search_web(self, query: str) -> List[Dict]:
-        """Simplified web search using Tavily API"""
+        """Search the web using Keenable or Tavily."""
+        provider = self.valves.WEB_SEARCH_PROVIDER
+        keenable_key = self.valves.KEENABLE_API_KEY.strip()
+        if provider == "keenable":
+            return await self._keenable_search(
+                query, keenable_key or os.getenv("KEENABLE_API_KEY", "").strip()
+            )
+        if provider == "auto":
+            if keenable_key:
+                return await self._keenable_search(query, keenable_key)
+            if not self.valves.TAVILY_API_KEY:
+                env_key = os.getenv("KEENABLE_API_KEY", "").strip()
+                if env_key:
+                    return await self._keenable_search(query, env_key)
+
         if not self.valves.TAVILY_API_KEY:
             return []
 
